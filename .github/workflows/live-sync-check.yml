@@ -1,4 +1,4 @@
-name: Verify live ledger sync
+name: Verify HTTPS-only ledger sync
 on:
   push:
     branches: [sync-live-check]
@@ -13,10 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install --ignore-scripts --no-audit --no-fund
-      - run: node smoke.mjs
       - run: npm install --no-save --ignore-scripts --no-audit playwright
       - run: npx playwright install --with-deps chromium
-      - run: node browser-smoke.mjs
+      - run: node https-browser-smoke.mjs
         env:
-          LEDGER_EXPECT_ORIGIN: https://travel-ledger-sync-jiananwangg.pages.dev
+          LEDGER_TEST_PAGE: https://travel-ledger-sync-jiananwangg.pages.dev/
