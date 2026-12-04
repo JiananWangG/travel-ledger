@@ -48,7 +48,7 @@ try {
   await synced(b);
   assert.equal(await b.locator("#stCount").textContent(), "2");
   for (const amount of ["1", "0"]) {
-    await a.getByRole("button", { name: "删除", exact: true }).last().click();
+    await a.getByTitle("删除", { exact: true }).last().click();
     await b.waitForFunction(count => document.getElementById("stCount").textContent === count, amount);
   }
   console.log("正式网站：桌面与手机浏览器会话双向同步成功，两笔同时提交、刷新保留、删除同步");
