@@ -1,0 +1,17 @@
+name = "travel-ledger-sync"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+
+[vars]
+SITE_ORIGIN = "https://jiananwangg.github.io"
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "LedgerRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LedgerRoom"]
