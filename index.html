@@ -318,7 +318,7 @@ input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(-
 </div>
 <div class="toast" id="toast">至少选一个人分摊</div>
 
-<script src="./sync.js"></script>
+<script src="./sync.js?v=https-1"></script>
 <script>
 /* ================= 数据层 ================= */
 const LS_KEY = "travel_ledger_v1";
@@ -389,9 +389,41 @@ function acceptSharedSnapshot(room, snapshot){
   room.snapshot = snapshot;
   refreshSharedControls(); refreshTripSel(); renderAll(true);
 }
+async function pollShared(room){
+  if (room !== shared || room.reading || room.missing) return;
+  clearTimeout(room.pollTimer);
+  room.reading = true;
+  try {
+    const result = await SharedLedger.read(room.key, room.snapshot?.revision ?? 0, room.endpoint);
+    if (room !== shared) return;
+    if (result?.missing) {
+      room.missing = true;
+      room.ready = false;
+      clearTimeout(room.timer);
+      room.ws?.close();
+      syncStatus("找不到该共享行程，请检查是否复制了完整的邀请链接。");
+      return;
+    }
+    if (result) {
+      acceptSharedSnapshot(room, result.snapshot);
+      room.ready = true;
+      room.endpoint = result.endpoint;
+      if (!room.live) syncStatus("共享行程 · 已同步（兼容模式，约每 3 秒更新）");
+    } else if (!room.live) {
+      room.ready = false;
+      syncStatus("暂时连不上共享服务，正在重试。你可以换浏览器或网络后再打开完整邀请链接。");
+    }
+  } finally {
+    room.reading = false;
+    if (room === shared && !room.missing) {
+      room.pollTimer = setTimeout(() => pollShared(room), room.live || document.hidden ? 15000 : 3000);
+    }
+  }
+}
 function connectShared(room, endpoint = 0){
-  if (room !== shared) return;
-  const ws = SharedLedger.socket(room.key, endpoint);
+  if (room !== shared || room.missing) return;
+  let ws;
+  try { ws = SharedLedger.socket(room.key, endpoint); } catch { return; }
   room.ws = ws;
   const handshake = setTimeout(() => ws.close(), 6500);
   ws.addEventListener("message", event => {
@@ -401,18 +433,19 @@ function connectShared(room, endpoint = 0){
     acceptSharedSnapshot(room, snapshot);
     room.endpoint = endpoint;
     room.ready = true;
+    room.live = true;
     room.delay = 1000;
     syncStatus("共享行程 · 已同步");
   });
   ws.addEventListener("close", event => {
     clearTimeout(handshake);
     if (room !== shared || room.ws !== ws) return;
-    room.ready = false;
+    room.live = false;
     if (event.code === 4004) {
-      syncStatus("找不到该共享行程，请核对邀请链接。");
+      pollShared(room);
       return;
     }
-    syncStatus("连接已断开，正在重连。重连后可以继续保存。");
+    pollShared(room);
     room.timer = setTimeout(() => connectShared(room, SharedLedger.alternate(endpoint)), room.delay);
     room.delay = Math.min(room.delay * 2, 15000);
   });
@@ -422,6 +455,7 @@ function openSelectedRoom(preferredEndpoint = 0){
   if (shared?.key === roomKey) return;
   if (shared) {
     clearTimeout(shared.timer);
+    clearTimeout(shared.pollTimer);
     const previous = shared;
     shared = null;
     previous.ws?.close();
@@ -434,7 +468,7 @@ function openSelectedRoom(preferredEndpoint = 0){
   document.getElementById("fPayer").replaceChildren();
   document.getElementById("splitDetail").replaceChildren();
   if (roomKey !== null) {
-    shared = { key: roomKey, snapshot: null, delay: 1000, ready: false, pending: false };
+    shared = { key: roomKey, snapshot: null, delay: 1000, endpoint: preferredEndpoint, ready: false, live: false, pending: false };
     refreshSharedControls();
     refreshTripSel();
     if (!/^[a-f0-9]{48}$/.test(roomKey) || !SharedLedger.origin) {
@@ -443,6 +477,7 @@ function openSelectedRoom(preferredEndpoint = 0){
     }
     syncStatus("正在连接共享行程…");
     connectShared(shared, preferredEndpoint);
+    pollShared(shared);
     return;
   }
   syncStatus("");
@@ -482,7 +517,7 @@ async function shareTrip(){
 }
 async function saveTripChange(edit, base = cur()){
   if (!base || base.id === undefined) return false;
-  const next = structuredClone(base);
+  const next = SharedLedger.clone(base);
   if (edit(next) === false) return false;
   if (!shared) {
     Object.assign(cur(), next);
@@ -490,7 +525,7 @@ async function saveTripChange(edit, base = cur()){
     return true;
   }
   const room = shared;
-  if (!room.ready || room.ws?.readyState !== WebSocket.OPEN || room.pending) {
+  if (!room.ready || room.pending) {
     toast(room.pending ? "上一项修改正在保存" : "尚未连接，修改未保存");
     return false;
   }
@@ -569,7 +604,7 @@ function refreshTripSel(){
   }
 }
 function switchTrip(id){ curId=id; save(); selMembers=new Set(); resetForm(); renderAll(); }
-function modal(html){ modalBase = cur() && structuredClone(cur()); document.getElementById("modalBox").innerHTML=html; document.getElementById("modalMask").classList.add("show"); }
+function modal(html){ modalBase = cur() && SharedLedger.clone(cur()); document.getElementById("modalBox").innerHTML=html; document.getElementById("modalMask").classList.add("show"); }
 function closeModal(){ document.getElementById("modalMask").classList.remove("show"); }
 
 function addTrip(){
@@ -929,6 +964,7 @@ function exportCSV(){
 load();
 openSelectedRoom();
 window.addEventListener("hashchange", () => openSelectedRoom());
+document.addEventListener("visibilitychange", () => { if (!document.hidden && shared) pollShared(shared); });
 document.getElementById("fChips").addEventListener("click", event => {
   const chip = event.target.closest("[data-member]");
   if (chip) toggleMember(chip.dataset.member);
