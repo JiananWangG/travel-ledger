@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<!-- saved from url=(0091)file:///Users/apple/WorkBuddy/2026-12-04-18-18-08/%E6%97%85%E9%80%94%E8%B4%A6%E6%9C%AC.html -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旅途账本 · 多人摊账记账</title>
+<style>
+:root{
+  --ink:#26303b;
+  --ink-soft:#64748b;
+  --paper:#f6f5f0;
+  --card:#ffffff;
+  --line:#e6e3da;
+  --accent:#0e7c66;        /* 主色·青翠 */
+  --accent-soft:#e6f4f0;
+  --danger:#c0392b;
+  --danger-soft:#fdecea;
+  --gold:#b8860b;
+  --gold-soft:#faf3e0;
+  --blue:#2e5f8a;
+  --blue-soft:#eaf3fa;
+  --shadow:0 4px 18px rgba(38,48,59,.08);
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--paper);color:var(--ink);line-height:1.7;font-size:15px;
+}
+/* ---------- header ---------- */
+header{
+  background:linear-gradient(135deg,#0e7c66 0%,#159d80 55%,#43b89a 100%);
+  color:#fff;padding:26px 20px 22px;
+}
+.head-wrap{max-width:860px;margin:0 auto;}
+.head-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.logo{font-size:22px;font-weight:800;letter-spacing:.06em;}
+.logo small{font-weight:400;opacity:.85;font-size:13px;margin-left:8px;}
+.trip-picker{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.trip-picker select{
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;
+  padding:7px 12px;border-radius:10px;font-size:14px;max-width:200px;
+}
+.trip-picker select option{color:#26303b;background:#fff;}
+.trip-picker button{
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;
+  padding:7px 12px;border-radius:10px;font-size:13px;cursor:pointer;transition:.2s;
+}
+.trip-picker button:hover{background:rgba(255,255,255,.3);}
+.head-stats{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;}
+.stat{
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);
+  border-radius:12px;padding:10px 18px;min-width:110px;
+}
+.stat b{font-size:20px;display:block;font-variant-numeric:tabular-nums;}
+.stat small{font-size:12px;opacity:.85;}
+/* ---------- layout ---------- */
+main{max-width:860px;margin:0 auto;padding:22px 16px 90px;}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px 22px;box-shadow:var(--shadow);margin-bottom:18px;
+}
+h2{font-size:17px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+h2 .tip{font-size:12px;color:var(--ink-soft);font-weight:400;margin-left:auto;}
+/* ---------- form ---------- */
+.frow{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.frow>*{flex:1;min-width:140px;}
+label.f{display:block;}
+label.f span{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:4px;}
+input,select,textarea{
+  width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;
+  font-size:15px;font-family:inherit;background:#fbfaf7;color:var(--ink);
+}
+input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent);}
+.amt-wrap{position:relative;}
+.amt-wrap::before{content:"¥";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-soft);}
+.amt-wrap input{padding-left:26px;font-weight:700;}
+/* 成员胶囊 */
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{
+  border:1.5px solid var(--line);border-radius:999px;padding:5px 14px;font-size:13.5px;
+  cursor:pointer;user-select:none;transition:.15s;background:#fff;color:var(--ink-soft);
+}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+/* 分摊模式 */
+.split-modes{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap;}
+.split-modes button{
+  border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:6px 14px;
+  font-size:13px;cursor:pointer;color:var(--ink-soft);
+}
+.split-modes button.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;}
+.split-detail input{font-size:14px;padding:7px 10px;}
+.split-detail .row{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;}
+.split-detail .row b{min-width:52px;font-size:13.5px;font-weight:600;}
+.split-detail .row .sum{font-size:12px;color:var(--ink-soft);min-width:70px;}
+.err{color:var(--danger);font-size:13px;margin-top:6px;display:none;}
+.btn{
+  border:none;border-radius:11px;padding:11px 26px;font-size:15px;font-weight:700;
+  cursor:pointer;transition:.2s;font-family:inherit;
+}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{background:#0b6653;}
+.btn-ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink-soft);font-weight:500;}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{background:var(--danger-soft);color:var(--danger);font-weight:600;}
+/* ---------- 明细列表 ---------- */
+.exp-item{
+  display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);
+}
+.exp-item:last-child{border-bottom:none;}
+.exp-icon{
+  width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;background:var(--accent-soft);flex-shrink:0;
+}
+.exp-main{flex:1;min-width:0;}
+.exp-main b{font-size:14.5px;display:block;}
+.exp-main small{font-size:12px;color:var(--ink-soft);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.exp-amt{text-align:right;flex-shrink:0;}
+.exp-amt b{font-size:15.5px;font-variant-numeric:tabular-nums;color:var(--ink);}
+.exp-acts{display:flex;gap:6px;flex-shrink:0;}
+.icon-btn{
+  border:none;background:none;cursor:pointer;font-size:15px;padding:4px;border-radius:8px;opacity:.55;
+}
+.icon-btn:hover{opacity:1;background:var(--paper);}
+.empty{text-align:center;color:var(--ink-soft);font-size:13.5px;padding:26px 0;}
+/* ---------- 结算 ---------- */
+.bal-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);}
+.bal-row:last-child{border-bottom:none;}
+.avatar{
+  width:38px;height:38px;border-radius:50%;background:var(--blue-soft);color:var(--blue);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex-shrink:0;
+}
+.bal-main{flex:1;min-width:0;}
+.bal-main b{font-size:14.5px;}
+.bal-main small{display:block;font-size:12px;color:var(--ink-soft);}
+.bal-net{font-weight:800;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.pos{color:var(--accent);}
+.neg{color:var(--danger);}
+.zero{color:var(--ink-soft);}
+.transfer{
+  display:flex;align-items:center;gap:10px;background:var(--gold-soft);
+  border-radius:10px;padding:10px 16px;margin-bottom:8px;font-size:14.5px;flex-wrap:wrap;
+}
+.transfer b{color:var(--gold);}
+/* ---------- 成员管理 ---------- */
+.member-line{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);}
+.member-line:last-child{border-bottom:none;}
+.member-line input{flex:1;}
+.del-m{color:var(--danger);cursor:pointer;font-size:18px;opacity:.6;}
+.del-m:hover{opacity:1;}
+/* ---------- 其他 ---------- */
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.tabs button{
+  border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 20px;
+  font-size:14px;cursor:pointer;color:var(--ink-soft);font-family:inherit;
+}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600;}
+.cat-bars{margin-top:6px;}
+.cat-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px;}
+.cat-bar-row .name{min-width:82px;color:var(--ink-soft);}
+.cat-bar{flex:1;height:14px;background:var(--paper);border-radius:999px;overflow:hidden;}
+.cat-bar i{display:block;height:100%;background:linear-gradient(90deg,#0e7c66,#43b89a);border-radius:999px;}
+.cat-bar-row .v{min-width:74px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;}
+.note{font-size:12.5px;color:var(--ink-soft);margin-top:12px;}
+.modal-mask{
+  position:fixed;inset:0;background:rgba(38,48,59,.45);display:none;
+  align-items:center;justify-content:center;z-index:50;padding:20px;
+}
+.modal-mask.show{display:flex;}
+.modal{
+  background:#fff;border-radius:16px;padding:24px;max-width:420px;width:100%;box-shadow:var(--shadow);
+}
+.modal h3{margin-bottom:12px;font-size:16px;}
+.modal .mrow{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;}
+.toast{
+  position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:#fff;padding:10px 22px;border-radius:999px;font-size:14px;
+  opacity:0;pointer-events:none;transition:.3s;z-index:99;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.foot{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:30px;}
+@media(max-width:640px){
+  .head-stats .stat{flex:1;min-width:90px;}
+  .trip-picker{margin-left:0;width:100%;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-wrap">
+    <div class="head-top">
+      <div class="logo">🧳 旅途账本<small>多人摊账 · 单人记账两相宜</small></div>
+      <div class="trip-picker">
+        <select id="tripSel" onchange="switchTrip(this.value)"><option value="t1796395685059" selected="">黄山</option></select>
+        <button onclick="addTrip()">＋新行程</button>
+        <button onclick="renameTrip()">重命名</button>
+        <button onclick="deleteTrip()">删除</button>
+      </div>
+    </div>
+    <div class="head-stats">
+      <div class="stat"><b id="stTotal">¥0</b><small>行程总支出</small></div>
+      <div class="stat"><b id="stCount">0</b><small>记账笔数</small></div>
+      <div class="stat"><b id="stAvg">¥0</b><small>人均</small></div>
+      <div class="stat"><b id="stTransfers">0</b><small>待结算笔数</small></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="on" data-tab="record" onclick="setTab('record')">✏️ 记一笔</button>
+    <button data-tab="detail" onclick="setTab('detail')" class="">📋 明细与统计</button>
+    <button data-tab="settle" onclick="setTab('settle')" class="">💰 结算</button>
+    <button data-tab="member" onclick="setTab('member')" class="">👥 成员</button>
+  </div>
+
+  <!-- 记一笔 -->
+  <div id="tab-record" style="">
+    <div class="card">
+      <h2>新增一笔支出 <span class="tip">日期默认今天，可修改</span></h2>
+      <div class="frow">
+        <label class="f" style="flex:2;min-width:200px;"><span>描述（吃了什么 / 打车去哪）</span>
+          <input id="fDesc" placeholder="例如：晚餐臭鳜鱼">
+        </label>
+        <label class="f"><span>分类</span>
+          <select id="fCat"><option value="food">🍜 餐饮</option><option value="trans">🚄 交通</option><option value="stay">🏨 住宿</option><option value="ticket">🎫 门票</option><option value="shop">🛍 购物</option><option value="fun">🎡 娱乐</option><option value="other">✨ 其他</option></select>
+        </label>
+        <label class="f"><span>日期</span>
+          <input id="fDate" type="date">
+        </label>
+      </div>
+      <div class="frow">
+        <label class="f"><span>金额</span>
+          <div class="amt-wrap"><input id="fAmt" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        </label>
+        <label class="f"><span>谁付的钱（垫付人）</span>
+          <select id="fPayer"><option>涂雨闲</option><option>王嘉楠</option><option>夏祎青</option><option>马丽霞</option></select>
+        </label>
+      </div>
+      <label class="f"><span>参与分摊的人（默认全员）</span>
+        <div class="chips" id="fChips" style="margin-top:6px;"><span class="chip on" onclick="toggleMember('涂雨闲')">涂雨闲</span><span class="chip " onclick="toggleMember('王嘉楠')">王嘉楠</span><span class="chip " onclick="toggleMember('夏祎青')">夏祎青</span><span class="chip " onclick="toggleMember('马丽霞')">马丽霞</span></div>
+      </label>
+      <div style="margin-top:14px;">
+        <span style="font-size:12.5px;color:var(--ink-soft);">分摊方式</span>
+        <div class="split-modes" id="splitModes">
+          <button class="on" data-mode="avg" onclick="setMode('avg')">平均分</button>
+          <button data-mode="weight" onclick="setMode('weight')">按比例</button>
+          <button data-mode="custom" onclick="setMode('custom')">各付各额</button>
+        </div>
+        <div class="split-detail" id="splitDetail"><div style="font-size:13.5px;color:var(--ink-soft);">每人摊 <b>¥0</b>（1 人平分）</div></div>
+        <div class="err" id="splitErr"></div>
+      </div>
+      <div style="margin-top:14px;">
+        <button class="btn btn-primary" onclick="addExpense()">记下来 ✓</button>
+        <button class="btn btn-ghost" onclick="resetForm()">清空</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 明细与统计 -->
+  <div id="tab-detail" style="display: none;">
+    <div class="card">
+      <h2>支出明细 <span class="tip">共 <span id="expCount">0</span> 笔</span></h2>
+      <div id="expList"><div class="empty">还没有记账。切到「记一笔」开始记录吧～</div></div>
+    </div>
+    <div class="card">
+      <h2>分类占比</h2>
+      <div class="cat-bars" id="catBars"><div class="empty">暂无数据</div></div>
+    </div>
+    <div style="text-align:center;">
+      <button class="btn btn-ghost" onclick="exportCSV()">⬇ 导出 CSV</button>
+    </div>
+  </div>
+
+  <!-- 结算 -->
+  <div id="tab-settle" style="display: none;">
+    <div class="card">
+      <h2>各自账面 <span class="tip">垫付 − 应摊 = 净额</span></h2>
+      <div id="balList"><div class="bal-row"><div class="avatar">涂</div>
+      <div class="bal-main"><b>涂雨闲</b><small>两清</small></div>
+      <div class="bal-net zero">¥0</div></div><div class="bal-row"><div class="avatar">王</div>
+      <div class="bal-main"><b>王嘉楠</b><small>两清</small></div>
+      <div class="bal-net zero">¥0</div></div><div class="bal-row"><div class="avatar">夏</div>
+      <div class="bal-main"><b>夏祎青</b><small>两清</small></div>
+      <div class="bal-net zero">¥0</div></div><div class="bal-row"><div class="avatar">马</div>
+      <div class="bal-main"><b>马丽霞</b><small>两清</small></div>
+      <div class="bal-net zero">¥0</div></div></div>
+    </div>
+    <div class="card">
+      <h2>这样转账最省事 <span class="tip">已按最少转账次数简化</span></h2>
+      <div id="transferList"><div class="empty">🎉 账目已两清，无需转账</div></div>
+      <div class="note" id="settleNote">提示：净额为正表示已垫付多于应摊（别人要给你钱）；为负则是你要转出的金额。所有转账完成后账目归零。</div>
+    </div>
+  </div>
+
+  <!-- 成员 -->
+  <div id="tab-member" style="display: none;">
+    <div class="card">
+      <h2>行程成员 <span class="tip">单人出行只留自己，就是一本流水账</span></h2>
+      <div id="memberList"><div class="member-line">
+      <div class="avatar">涂</div>
+      <input value="涂雨闲" onchange="renameMemberInput(0, this.value)">
+      <small style="color:var(--ink-soft);min-width:74px;">垫付0笔</small>
+      <span class="del-m" onclick="removeMember('涂雨闲')" title="移除">×</span>
+    </div><div class="member-line">
+      <div class="avatar">王</div>
+      <input value="王嘉楠" onchange="renameMemberInput(1, this.value)">
+      <small style="color:var(--ink-soft);min-width:74px;">垫付0笔</small>
+      <span class="del-m" onclick="removeMember('王嘉楠')" title="移除">×</span>
+    </div><div class="member-line">
+      <div class="avatar">夏</div>
+      <input value="夏祎青" onchange="renameMemberInput(2, this.value)">
+      <small style="color:var(--ink-soft);min-width:74px;">垫付0笔</small>
+      <span class="del-m" onclick="removeMember('夏祎青')" title="移除">×</span>
+    </div><div class="member-line">
+      <div class="avatar">马</div>
+      <input value="马丽霞" onchange="renameMemberInput(3, this.value)">
+      <small style="color:var(--ink-soft);min-width:74px;">垫付0笔</small>
+      <span class="del-m" onclick="removeMember('马丽霞')" title="移除">×</span>
+    </div></div>
+      <div style="margin-top:14px;">
+        <button class="btn btn-ghost" onclick="addMember()">＋ 添加成员</button>
+      </div>
+      <div class="note">成员修改后，历史账目按新名单重新计算分摊（按姓名关联）。删除成员前请先确认该成员没有垫付记录。</div>
+    </div>
+    <div class="card">
+      <h2>数据说明</h2>
+      <div class="note" style="margin-top:0;">
+        所有数据仅保存在<b>本设备的浏览器 localStorage</b> 中，不上传服务器。换设备、清缓存会丢失，重要行程请定期「导出 CSV」留存。多人协作时，可在结算后由每人核对金额再转账。
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">旅途账本 · 出门在外，账清人不散 ✦</div>
+</main>
+
+<!-- 模态框 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal" id="modalBox"><h3>删除行程？</h3>
+    <p style="font-size:14px;color:var(--ink-soft);">将删除「<b style="color:var(--danger)">黄山</b>」及其全部 0 笔账目，且无法恢复。</p>
+    <div class="mrow"><button class="btn btn-ghost" onclick="closeModal()">取消</button>
+    <button class="btn btn-danger" onclick="doDeleteTrip()">确认删除</button></div></div>
+</div>
+<div class="toast" id="toast">至少选一个人分摊</div>
+
+<script>
+/* ================= 数据层 ================= */
+const LS_KEY = "travel_ledger_v1";
+const CATS = [
+  {key:"food",  name:"餐饮", icon:"🍜"},
+  {key:"trans", name:"交通", icon:"🚄"},
+  {key:"stay",  name:"住宿", icon:"🏨"},
+  {key:"ticket",name:"门票", icon:"🎫"},
+  {key:"shop",  name:"购物", icon:"🛍"},
+  {key:"fun",   name:"娱乐", icon:"🎡"},
+  {key:"other", name:"其他", icon:"✨"}
+];
+const catOf = k => CATS.find(c=>c.key===k) || CATS[6];
+
+let DB = null;      // {trips:[...]}
+let curId = null;   // 当前行程 id
+let splitMode = "avg";
+let selMembers = new Set();   // 记账表单中参与分摊的成员
+
+function blankTrip(name){
+  return {id: "t"+Date.now(), name: name||"新行程", members:["我"], expenses:[]};
+}
+function load(){
+  try{
+    DB = JSON.parse(localStorage.getItem(LS_KEY));
+    if(!DB || !Array.isArray(DB.trips)) throw 0;
+  }catch(e){
+    DB = {trips:[blankTrip("我的行程")]};
+    save();
+  }
+  if(DB.trips.length===0) DB.trips.push(blankTrip("我的行程"));
+  curId = localStorage.getItem(LS_KEY+"_cur") || DB.trips[0].id;
+  if(!DB.trips.find(t=>t.id===curId)) curId = DB.trips[0].id;
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(DB)); localStorage.setItem(LS_KEY+"_cur", curId); }
+const cur = () => DB.trips.find(t=>t.id===curId);
+const uid = () => "e"+Date.now()+Math.random().toString(36).slice(2,6);
+const money = n => "¥" + (Math.round(n*100)/100).toLocaleString("zh-CN",{maximumFractionDigits:2});
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+
+/* ================= 分摊计算 ================= */
+// 返回 {name: 应摊金额}
+function computeShares(exp, members){
+  const shares = {};
+  const parts = (exp.participants||[]).filter(p=>members.includes(p));
+  if(parts.length===0) return shares;
+  if(exp.mode==="avg"){
+    const each = exp.amount / parts.length;
+    parts.forEach(p=>shares[p]=each);
+  }else if(exp.mode==="weight"){
+    const ws = parts.map(p=>({p, w:Number(exp.weights?.[p]||0)}));
+    const sum = ws.reduce((s,x)=>s+x.w,0);
+    if(sum>0) ws.forEach(x=>shares[x.p]=exp.amount*x.w/sum);
+  }else if(exp.mode==="custom"){
+    parts.forEach(p=>{ const v=Number(exp.customs?.[p]||0); if(v>0) shares[p]=v; });
+  }
+  return shares;
+}
+// 净额：垫付-应摊；以及最少转账方案
+function settle(trip){
+  const members = trip.members;
+  const net = {}; members.forEach(m=>net[m]=0);
+  trip.expenses.forEach(e=>{
+    if(!members.includes(e.payer)) return;
+    const sh = computeShares(e, members);
+    net[e.payer] += e.amount;
+    for(const [p,v] of Object.entries(sh)) if(p in net) net[p]-=v;
+  });
+  const debt=[], cred=[];
+  for(const [m,v] of Object.entries(net)){
+    if(v < -0.005) debt.push({name:m, amt:-v});
+    else if(v > 0.005) cred.push({name:m, amt:v});
+  }
+  debt.sort((a,b)=>b.amt-a.amt); cred.sort((a,b)=>b.amt-a.amt);
+  const transfers=[];
+  let i=0,j=0;
+  while(i<debt.length && j<cred.length){
+    const pay=Math.min(debt[i].amt, cred[j].amt);
+    transfers.push({from:debt[i].name, to:cred[j].name, amt:pay});
+    debt[i].amt-=pay; cred[j].amt-=pay;
+    if(debt[i].amt<0.005)i++;
+    if(cred[j].amt<0.005)j++;
+  }
+  return {net, transfers};
+}
+
+/* ================= 行程管理 ================= */
+function refreshTripSel(){
+  const sel = document.getElementById("tripSel");
+  sel.innerHTML = DB.trips.map(t=>`<option value="${t.id}" ${t.id===curId?"selected":""}>${esc(t.name)}</option>`).join("");
+}
+function switchTrip(id){ curId=id; save(); selMembers=new Set(); resetForm(); renderAll(); }
+function modal(html){ document.getElementById("modalBox").innerHTML=html; document.getElementById("modalMask").classList.add("show"); }
+function closeModal(){ document.getElementById("modalMask").classList.remove("show"); }
+
+function addTrip(){
+  modal(`<h3>创建新行程</h3>
+    <input id="mTripName" placeholder="行程名称，如：黄山+呈坎四人行">
+    <div class="mrow"><button class="btn btn-ghost" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="doAddTrip()">创建</button></div>`);
+  setTimeout(()=>document.getElementById("mTripName")?.focus(),50);
+}
+function doAddTrip(){
+  const name = document.getElementById("mTripName").value.trim() || "新行程";
+  const t = blankTrip(name);
+  DB.trips.push(t); curId = t.id; save(); closeModal(); refreshTripSel(); renderAll();
+  toast("已创建行程「"+name+"」");
+}
+function renameTrip(){
+  modal(`<h3>重命名行程</h3>
+    <input id="mTripName" value="${esc(cur().name)}">
+    <div class="mrow"><button class="btn btn-ghost" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="doRenameTrip()">保存</button></div>`);
+}
+function doRenameTrip(){
+  cur().name = document.getElementById("mTripName").value.trim() || cur().name;
+  save(); closeModal(); refreshTripSel(); toast("已重命名");
+}
+function deleteTrip(){
+  if(DB.trips.length<=1){ toast("至少保留一个行程"); return; }
+  modal(`<h3>删除行程？</h3>
+    <p style="font-size:14px;color:var(--ink-soft);">将删除「<b style="color:var(--danger)">${esc(cur().name)}</b>」及其全部 ${cur().expenses.length} 笔账目，且无法恢复。</p>
+    <div class="mrow"><button class="btn btn-ghost" onclick="closeModal()">取消</button>
+    <button class="btn btn-danger" onclick="doDeleteTrip()">确认删除</button></div>`);
+}
+function doDeleteTrip(){
+  DB.trips = DB.trips.filter(t=>t.id!==curId);
+  curId = DB.trips[0].id; save(); closeModal(); refreshTripSel(); renderAll();
+  toast("行程已删除");
+}
+
+/* ================= 成员 ================= */
+function addMember(){
+  const name = prompt("新成员名字：");
+  if(!name) return;
+  const n = name.trim();
+  if(!n) return;
+  if(cur().members.includes(n)){ toast("已有同名成员"); return; }
+  cur().members.push(n); save(); renderAll();
+  selMembers.add(n); renderFormChips();
+  toast("已添加成员「"+n+"」");
+}
+function removeMember(name){
+  const trip = cur();
+  if(trip.members.length<=1){ toast("至少保留一名成员"); return; }
+  const paid = trip.expenses.filter(e=>e.payer===name).length;
+  if(paid>0){ toast("该成员垫付过 "+paid+" 笔账，请先处理相关账目"); return; }
+  if(!confirm("移除成员「"+name+"」？其历史分摊记录将一并失效。")) return;
+  trip.members = trip.members.filter(m=>m!==name);
+  trip.expenses.forEach(e=>{
+    e.participants = (e.participants||[]).filter(p=>p!==name);
+  });
+  selMembers.delete(name);
+  save(); renderAll();
+}
+function renameMemberInput(idx, val){
+  const trip = cur();
+  const old = trip.members[idx];
+  const n = val.trim();
+  if(!n || n===old){ renderMemberList(); return; }
+  if(trip.members.includes(n)){ toast("已有同名成员"); renderMemberList(); return; }
+  trip.members[idx]=n;
+  trip.expenses.forEach(e=>{
+    if(e.payer===old) e.payer=n;
+    e.participants=(e.participants||[]).map(p=>p===old?n:p);
+    if(e.weights && old in e.weights){ e.weights[n]=e.weights[old]; delete e.weights[old]; }
+    if(e.customs && old in e.customs){ e.customs[n]=e.customs[old]; delete e.customs[old]; }
+  });
+  save(); selMembers=new Set(trip.members); renderAll();
+  toast("已改名为「"+n+"」");
+}
+
+/* ================= 记账表单 ================= */
+function setMode(m){
+  splitMode=m;
+  document.querySelectorAll("#splitModes button").forEach(b=>b.classList.toggle("on", b.dataset.mode===m));
+  renderSplitDetail();
+}
+function renderFormChips(){
+  const box=document.getElementById("fChips");
+  const ms=cur().members;
+  if(selMembers.size===0) ms.forEach(m=>selMembers.add(m));
+  // 清掉已不存在的成员
+  [...selMembers].forEach(m=>{ if(!ms.includes(m)) selMembers.delete(m); });
+  box.innerHTML = ms.map(m=>
+    `<span class="chip ${selMembers.has(m)?"on":""}" onclick="toggleMember('${esc(m)}')">${esc(m)}</span>`
+  ).join("");
+}
+function toggleMember(m){
+  if(selMembers.has(m)) selMembers.delete(m); else selMembers.add(m);
+  if(selMembers.size===0){ toast("至少选一个人分摊"); selMembers.add(m); }
+  renderFormChips(); renderSplitDetail();
+}
+function renderSplitDetail(){
+  const box=document.getElementById("splitDetail");
+  const parts=cur().members.filter(m=>selMembers.has(m));
+  const amt=Number(document.getElementById("fAmt").value)||0;
+  if(parts.length===0){ box.innerHTML=`<div class="empty">请先勾选参与分摊的成员</div>`; return; }
+  if(splitMode==="avg"){
+    box.innerHTML=`<div style="font-size:13.5px;color:var(--ink-soft);">每人摊 <b>${money(parts.length? amt/parts.length:0)}</b>（${parts.length} 人平分）</div>`;
+  }else if(splitMode==="weight"){
+    box.innerHTML = `<div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:8px;">填比例（如 2 表示占 2 份），合计为 0 时自动改平分</div>`+
+      parts.map(m=>`<div class="row"><b>${esc(m)}</b><input type="number" min="0" step="0.5" value="1" style="width:90px;" class="w-in" data-m="${esc(m)}"><span class="sum w-sum"></span></div>`).join("");
+    box.querySelectorAll(".w-in").forEach(inp=>inp.addEventListener("input", updWeightSums));
+    updWeightSums();
+  }else{
+    box.innerHTML = `<div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:8px;">各人实际承担的金额，合计需等于总额 ${money(amt)}</div>`+
+      parts.map(m=>`<div class="row"><b>${esc(m)}</b><div class="amt-wrap" style="flex:1;min-width:110px;"><input type="number" min="0" step="0.01" value="0" class="c-in" data-m="${esc(m)}"></div></div>`).join("")+
+      `<div class="sum c-sum" style="font-size:13px;"></div>`;
+    box.querySelectorAll(".c-in").forEach(inp=>inp.addEventListener("input", updCustomSums));
+    updCustomSums();
+  }
+}
+function updWeightSums(){
+  const ins=[...document.querySelectorAll(".w-in")];
+  const total=ins.reduce((s,i)=>s+(Number(i.value)||0),0);
+  const amt=Number(document.getElementById("fAmt").value)||0;
+  ins.forEach(i=>{
+    const w=Number(i.value)||0;
+    i.parentElement.querySelector(".w-sum").textContent = total>0 ? money(amt*w/total) : "—";
+  });
+}
+function updCustomSums(){
+  const ins=[...document.querySelectorAll(".c-in")];
+  const sum=ins.reduce((s,i)=>s+(Number(i.value)||0),0);
+  const amt=Number(document.getElementById("fAmt").value)||0;
+  const el=document.querySelector(".c-sum");
+  if(el){
+    el.textContent = "已填合计 " + money(sum) + (Math.abs(sum-amt)>0.005 ? "（还差 "+money(amt-sum)+"）" : " ✓");
+    el.style.color = Math.abs(sum-amt)>0.005 ? "var(--danger)" : "var(--accent)";
+  }
+}
+function addExpense(){
+  const desc=document.getElementById("fDesc").value.trim();
+  const amt=Number(document.getElementById("fAmt").value);
+  const payer=document.getElementById("fPayer").value;
+  const cat=document.getElementById("fCat").value;
+  const date=document.getElementById("fDate").value || todayStr();
+  const err=document.getElementById("splitErr");
+  err.style.display="none";
+  if(!desc){ toast("请填写描述"); return; }
+  if(!(amt>0)){ toast("请填写正确金额"); return; }
+  const parts=cur().members.filter(m=>selMembers.has(m));
+  if(parts.length===0){ toast("请选择参与分摊的人"); return; }
+  const exp={id:uid(), desc, amount:amt, payer, cat, date, mode:splitMode, participants:parts};
+  if(splitMode==="weight"){
+    const ins=[...document.querySelectorAll(".w-in")];
+    const sum=ins.reduce((s,i)=>s+(Number(i.value)||0),0);
+    if(sum<=0){ err.textContent="比例合计为 0，请填写比例"; err.style.display="block"; return; }
+    exp.weights={}; ins.forEach(i=>exp.weights[i.dataset.m]=Number(i.value)||0);
+  }else if(splitMode==="custom"){
+    const ins=[...document.querySelectorAll(".c-in")];
+    const sum=ins.reduce((s,i)=>s+(Number(i.value)||0),0);
+    if(Math.abs(sum-amt)>0.005){ err.textContent="各人金额合计（"+money(sum)+"）需等于总额 "+money(amt); err.style.display="block"; return; }
+    exp.customs={}; ins.forEach(i=>exp.customs[i.dataset.m]=Number(i.value)||0);
+  }
+  cur().expenses.unshift(exp);
+  save(); resetForm(); renderAll();
+  toast("已记录："+desc+" "+money(amt));
+}
+function resetForm(){
+  document.getElementById("fDesc").value="";
+  document.getElementById("fAmt").value="";
+  document.getElementById("fDate").value=todayStr();
+  selMembers=new Set();
+  renderFormChips(); renderSplitDetail();
+}
+function todayStr(){
+  const d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+/* ================= 明细 ================= */
+function deleteExpense(id){
+  const e=cur().expenses.find(x=>x.id===id);
+  if(!confirm("删除「"+e.desc+"」"+money(e.amount)+"？")) return;
+  cur().expenses=cur().expenses.filter(x=>x.id!==id);
+  save(); renderAll(); toast("已删除");
+}
+function editExpense(id){
+  const e=cur().expenses.find(x=>x.id===id);
+  modal(`<h3>修改金额 / 描述</h3>
+    <label class="f"><span>描述</span><input id="mDesc" value="${esc(e.desc)}"></label>
+    <label class="f" style="margin-top:10px;"><span>金额</span>
+      <div class="amt-wrap"><input id="mAmt" type="number" min="0" step="0.01" value="${e.amount}"></div>
+    </label>
+    <label class="f" style="margin-top:10px;"><span>垫付人</span>
+      <select id="mPayer">${cur().members.map(m=>`<option ${m===e.payer?"selected":""}>${esc(m)}</option>`).join("")}</select>
+    </label>
+    <div class="mrow"><button class="btn btn-ghost" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="doEditExpense('${e.id}')">保存</button></div>`);
+}
+function doEditExpense(id){
+  const e=cur().expenses.find(x=>x.id===id);
+  const d=document.getElementById("mDesc").value.trim();
+  const a=Number(document.getElementById("mAmt").value);
+  if(!d || !(a>0)){ toast("请填写描述和金额"); return; }
+  e.desc=d; e.amount=a; e.payer=document.getElementById("mPayer").value;
+  save(); closeModal(); renderAll(); toast("已修改");
+}
+
+/* ================= 渲染 ================= */
+function setTab(t){
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
+  ["record","detail","settle","member"].forEach(k=>{
+    document.getElementById("tab-"+k).style.display = (k===t)?"":"none";
+  });
+}
+function renderAll(){
+  const trip=cur(), ms=trip.members;
+  // 头部统计
+  const total=trip.expenses.reduce((s,e)=>s+e.amount,0);
+  document.getElementById("stTotal").textContent=money(total);
+  document.getElementById("stCount").textContent=trip.expenses.length;
+  document.getElementById("stAvg").textContent= ms.length? money(total/ms.length): "¥0";
+  document.getElementById("stTransfers").textContent=settle(trip).transfers.length;
+  // 表单
+  document.getElementById("fPayer").innerHTML=ms.map(m=>`<option>${esc(m)}</option>`).join("");
+  document.getElementById("fCat").innerHTML=CATS.map(c=>`<option value="${c.key}">${c.icon} ${c.name}</option>`).join("");
+  if(!document.getElementById("fDate").value) document.getElementById("fDate").value=todayStr();
+  renderFormChips(); renderSplitDetail();
+  // 明细
+  document.getElementById("expCount").textContent=trip.expenses.length;
+  const list=document.getElementById("expList");
+  if(trip.expenses.length===0){
+    list.innerHTML=`<div class="empty">还没有记账。切到「记一笔」开始记录吧～</div>`;
+  }else{
+    list.innerHTML=trip.expenses.map(e=>{
+      const c=catOf(e.cat);
+      const parts=(e.participants||[]).length;
+      const modeTxt=e.mode==="avg"?"均摊":e.mode==="weight"?"按比例":"各付各额";
+      return `<div class="exp-item">
+        <div class="exp-icon">${c.icon}</div>
+        <div class="exp-main"><b>${esc(e.desc)}</b>
+          <small>${esc(e.date)} · ${esc(e.payer)}垫付 · ${c.name} · ${modeTxt} ${parts}人</small></div>
+        <div class="exp-amt"><b>${money(e.amount)}</b></div>
+        <div class="exp-acts">
+          <button class="icon-btn" onclick="editExpense('${e.id}')" title="编辑">✏️</button>
+          <button class="icon-btn" onclick="deleteExpense('${e.id}')" title="删除">🗑</button>
+        </div></div>`;
+    }).join("");
+  }
+  // 分类占比
+  const catSum={};
+  trip.expenses.forEach(e=>catSum[e.cat]=(catSum[e.cat]||0)+e.amount);
+  const max=Math.max(...Object.values(catSum),0.0001);
+  document.getElementById("catBars").innerHTML = Object.keys(catSum).length===0
+    ? `<div class="empty">暂无数据</div>`
+    : CATS.filter(c=>catSum[c.key]).map(c=>`<div class="cat-bar-row">
+        <span class="name">${c.icon} ${c.name}</span>
+        <div class="cat-bar"><i style="width:${(catSum[c.key]/max*100).toFixed(1)}%"></i></div>
+        <span class="v">${money(catSum[c.key])}</span></div>`).join("");
+  // 结算
+  const {net, transfers}=settle(trip);
+  document.getElementById("balList").innerHTML = ms.map(m=>{
+    const v=net[m]||0;
+    const cls=v>0.005?"pos":v<-0.005?"neg":"zero";
+    const tag=v>0.005?"应收回":v<-0.005?"应支付":"两清";
+    const avatar=m.slice(0,1).toUpperCase();
+    return `<div class="bal-row"><div class="avatar">${esc(avatar)}</div>
+      <div class="bal-main"><b>${esc(m)}</b><small>${tag}</small></div>
+      <div class="bal-net ${cls}">${money(v)}</div></div>`;
+  }).join("");
+  document.getElementById("transferList").innerHTML = transfers.length===0
+    ? `<div class="empty">🎉 账目已两清，无需转账</div>`
+    : transfers.map(t=>`<div class="transfer"><b>${esc(t.from)}</b> ➜ 转给 <b>${esc(t.to)}</b> <span style="margin-left:auto;font-weight:800;">${money(t.amt)}</span></div>`).join("");
+  document.getElementById("settleNote").textContent = ms.length<=1
+    ? "单人行程：这里是你的消费汇总账，总支出 "+money(total)+"。"
+    : "提示：净额为正表示已垫付多于应摊（别人要给你钱）；为负则是你要转出的金额。所有转账完成后账目归零。";
+  // 成员
+  renderMemberList();
+}
+function renderMemberList(){
+  const trip=cur();
+  document.getElementById("memberList").innerHTML = trip.members.map((m,i)=>{
+    const paidN=trip.expenses.filter(e=>e.payer===m).length;
+    return `<div class="member-line">
+      <div class="avatar">${esc(m.slice(0,1).toUpperCase())}</div>
+      <input value="${esc(m)}" onchange="renameMemberInput(${i}, this.value)">
+      <small style="color:var(--ink-soft);min-width:74px;">垫付${paidN}笔</small>
+      <span class="del-m" onclick="removeMember('${esc(m)}')" title="移除">×</span>
+    </div>`;
+  }).join("");
+}
+function exportCSV(){
+  const trip=cur();
+  const rows=[["日期","描述","分类","金额","垫付人","分摊方式","参与人","各人应摊"]];
+  trip.expenses.forEach(e=>{
+    const sh=computeShares(e, trip.members);
+    rows.push([e.date, e.desc.replace(/,/g,"，"), catOf(e.cat).name, e.amount, e.payer,
+      e.mode==="avg"?"均摊":e.mode==="weight"?"按比例":"各付各额",
+      (e.participants||[]).join("、"),
+      Object.entries(sh).map(([k,v])=>k+":"+v.toFixed(2)).join(" ")]);
+  });
+  rows.push([]); rows.push(["净额"]);
+  const {net}=settle(trip);
+  for(const [m,v] of Object.entries(net)) rows.push([m, v.toFixed(2)]);
+  const csv="\uFEFF"+rows.map(r=>r.join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=trip.name+"-账目.csv";
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("已导出 CSV");
+}
+
+/* ================= 启动 ================= */
+load();
+refreshTripSel();
+renderAll();
+document.getElementById("fAmt").addEventListener("input", renderSplitDetail);
+document.getElementById("modalMask").addEventListener("click", e=>{ if(e.target.id==="modalMask") closeModal(); });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
+</script>
+
+
+</body></html>
