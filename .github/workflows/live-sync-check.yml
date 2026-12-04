@@ -1,0 +1,20 @@
+name: Verify live ledger sync
+on:
+  push:
+    branches: [sync-live-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: mkdir -p site && cp index.html sync.js site/
+      - run: node smoke.mjs
+        env:
+          LEDGER_LOCAL_TEST: https://travel-ledger-sync.jiananwangg.workers.dev
