@@ -61,10 +61,12 @@ export default {
     const [, kind, key, extra] = url.pathname.split("/");
     if (kind !== "room" || extra !== undefined || !ROOM.test(key || "")) return json({ error: "not found" }, 404);
     const origin = request.headers.get("Origin");
-    if (origin !== env.SITE_ORIGIN) return json({ error: "forbidden" }, 403);
+    if (origin !== env.SITE_ORIGIN && origin !== "https://travel-ledger-sync-jiananwangg.pages.dev") {
+      return json({ error: "forbidden" }, 403);
+    }
     const cors = {
-      "Access-Control-Allow-Origin": env.SITE_ORIGIN,
-      "Access-Control-Allow-Methods": "PUT, OPTIONS",
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Vary": "Origin"
     };
@@ -102,7 +104,16 @@ export class LedgerRoom extends DurableObject {
       }
       return new Response(null, { status: 101, webSocket: client });
     }
-    if (request.method !== "PUT") return json({ error: "method not allowed" }, 405);
+    if (request.method === "GET") {
+      const current = this.current();
+      if (!current) return json({ error: "room_not_found" }, 404);
+      const since = new URL(request.url).searchParams.get("since");
+      if (since === String(current.revision)) return new Response(null, {
+        status: 204, headers: { "Cache-Control": "no-store" }
+      });
+      return json(current);
+    }
+    if (request.method !== "PUT" && request.method !== "POST") return json({ error: "method not allowed" }, 405);
     let input;
     try {
       input = await readLimitedJSON(request);
