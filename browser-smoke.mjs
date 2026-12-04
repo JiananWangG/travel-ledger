@@ -21,9 +21,15 @@ try {
   });
   const a = await desktop.newPage();
   const b = await mobile.newPage();
+  const writes = new Map([[a, []], [b, []]]);
+  for (const page of [a, b]) {
+    page.on("response", response => {
+      if (response.request().method() === "PUT" && response.ok()) writes.get(page).push(new URL(response.url()).origin);
+    });
+  }
   const setup = page => page.on("dialog", dialog => dialog.accept());
   setup(a); setup(b);
-  const synced = page => page.getByRole("status").getByText("共享行程 · 已同步").waitFor();
+  const synced = page => page.locator("#syncStatus").filter({ hasText: "已同步" }).waitFor();
   await a.goto(url);
   await a.getByRole("button", { name: "共享行程", exact: true }).click();
   await a.waitForFunction(() => typeof window.testInvite === "string");
@@ -43,11 +49,25 @@ try {
     assert.equal(await page.locator("#stTotal").textContent(), "¥50");
     await page.getByRole("button", { name: /明细与统计/ }).click();
     for (const detail of ["桌面测试车票", "手机测试餐费"]) await page.getByText(detail, { exact: true }).waitFor();
+    assert.ok(writes.get(page).includes(expected), "device saved its entry via " + expected);
   }
   await b.reload();
   await synced(b);
   assert.equal(await b.locator("#stCount").textContent(), "2");
-  for (const amount of ["1", "0"]) {
+  if (expected.endsWith(".pages.dev")) {
+    const fallback = await browser.newContext();
+    await fallback.route(expected + "/**", route => route.abort());
+    await fallback.routeWebSocket(expected.replace("https:", "wss:") + "/**", route => route.close());
+    const c = await fallback.newPage();
+    await c.goto(invitation);
+    await synced(c);
+    assert.equal(await c.locator("#stCount").textContent(), "2");
+    await record(c, "原入口切换验证", "1");
+    await a.waitForFunction(() => document.getElementById("stCount").textContent === "3");
+    await fallback.close();
+  }
+  const left = expected.endsWith(".pages.dev") ? ["2", "1", "0"] : ["1", "0"];
+  for (const amount of left) {
     await a.getByTitle("删除", { exact: true }).last().click();
     await b.waitForFunction(count => document.getElementById("stCount").textContent === count, amount);
   }
