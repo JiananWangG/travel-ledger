@@ -1,0 +1,9 @@
+{
+  "name": "travel-ledger-sync-check",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "jsdom": "^27.0.0",
+    "ws": "^8.18.0"
+  }
+}
