@@ -389,19 +389,23 @@ function acceptSharedSnapshot(room, snapshot){
   room.snapshot = snapshot;
   refreshSharedControls(); refreshTripSel(); renderAll(true);
 }
-function connectShared(room){
+function connectShared(room, endpoint = 0){
   if (room !== shared) return;
-  const ws = SharedLedger.socket(room.key);
+  const ws = SharedLedger.socket(room.key, endpoint);
   room.ws = ws;
+  const handshake = setTimeout(() => ws.close(), 6500);
   ws.addEventListener("message", event => {
     if (room !== shared || room.ws !== ws) return;
     const snapshot = JSON.parse(event.data);
+    clearTimeout(handshake);
     acceptSharedSnapshot(room, snapshot);
+    room.endpoint = endpoint;
     room.ready = true;
     room.delay = 1000;
     syncStatus("共享行程 · 已同步");
   });
   ws.addEventListener("close", event => {
+    clearTimeout(handshake);
     if (room !== shared || room.ws !== ws) return;
     room.ready = false;
     if (event.code === 4004) {
@@ -409,11 +413,11 @@ function connectShared(room){
       return;
     }
     syncStatus("连接已断开，正在重连。重连后可以继续保存。");
-    room.timer = setTimeout(() => connectShared(room), room.delay);
+    room.timer = setTimeout(() => connectShared(room, SharedLedger.alternate(endpoint)), room.delay);
     room.delay = Math.min(room.delay * 2, 15000);
   });
 }
-function openSelectedRoom(){
+function openSelectedRoom(preferredEndpoint = 0){
   const roomKey = new URLSearchParams(location.hash.slice(1)).get("trip");
   if (shared?.key === roomKey) return;
   if (shared) {
@@ -438,7 +442,7 @@ function openSelectedRoom(){
       return;
     }
     syncStatus("正在连接共享行程…");
-    connectShared(shared);
+    connectShared(shared, preferredEndpoint);
     return;
   }
   syncStatus("");
@@ -463,12 +467,12 @@ async function shareTrip(){
   sharing = true;
   const key = SharedLedger.newKey();
   try {
-    const { conflict } = await SharedLedger.write(key, 0, cur());
+    const { conflict, endpoint } = await SharedLedger.write(key, 0, cur());
     if (conflict) throw new Error("创建失败，请重试");
     const link = new URL(location.href);
     link.hash = "trip=" + key;
     history.replaceState(null, "", link);
-    openSelectedRoom();
+    openSelectedRoom(endpoint);
     await copySharedLink(link.href);
   } catch (error) {
     toast(error.message || "创建失败，请重试");
@@ -496,7 +500,7 @@ async function saveTripChange(edit, base = cur()){
       const latest = room.snapshot;
       const trip = SharedLedger.merge(base, next, latest.trip);
       if (SharedLedger.same(trip, latest.trip)) return room === shared;
-      const result = await SharedLedger.write(room.key, latest.revision, trip);
+      const result = await SharedLedger.write(room.key, latest.revision, trip, room.endpoint);
       acceptSharedSnapshot(room, result.snapshot);
       if (!result.conflict) return room === shared;
     }
@@ -924,7 +928,7 @@ function exportCSV(){
 /* ================= 启动 ================= */
 load();
 openSelectedRoom();
-window.addEventListener("hashchange", openSelectedRoom);
+window.addEventListener("hashchange", () => openSelectedRoom());
 document.getElementById("fChips").addEventListener("click", event => {
   const chip = event.target.closest("[data-member]");
   if (chip) toggleMember(chip.dataset.member);
