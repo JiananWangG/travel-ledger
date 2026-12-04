@@ -7,14 +7,16 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm install --ignore-scripts --no-audit --no-fund
-      - run: mkdir -p site && cp index.html sync.js site/
       - run: node smoke.mjs
+      - run: npm install --no-save --ignore-scripts --no-audit playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node browser-smoke.mjs
         env:
-          LEDGER_LOCAL_TEST: https://travel-ledger-sync.jiananwangg.workers.dev
+          LEDGER_EXPECT_ORIGIN: https://travel-ledger-sync.jiananwangg.workers.dev
