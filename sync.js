@@ -1,5 +1,5 @@
 const SharedLedger = (() => {
-  const origin = ""; // Set to the deployed Worker HTTPS URL before publishing.
+  const origin = "https://travel-ledger-sync.jiananwangg.workers.dev";
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const conflict = () => new Error("相关账目刚被更新，请核对最新内容后重试");
 
